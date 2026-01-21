@@ -6,27 +6,53 @@
   <title>Login - RapatDocs</title>
   <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+  <script>
+    // Jika sudah login, langsung ke Index
+    if (localStorage.getItem('rapatdocs_auth') === 'true') {
+      window.top.location.href = "<?= getScriptUrl() ?>?page=Index";
+    }
 
-  <div class="card w-full max-w-md bg-base-100 shadow-2xl border border-gray-100">
-    <div class="card-body">
-      <div class="text-center mb-6">
+    // Jika sampai di sini (halaman login), pastikan storage bersih jika bukan redirect sukses
+    // Ini membantu menangani kasus logout yang tidak bersih
+    window.onload = function() {
+       const urlParams = new URLSearchParams(window.location.search);
+       if (urlParams.get('page') === 'Login') {
+         // Opsional: bisa tambahkan logika pembersihan di sini jika perlu
+       }
+    };
+  </script>
+  <style>
+    body { margin: 0; padding: 0; overflow: hidden; }
+    html { margin: 0; padding: 0; overflow: hidden; }
+    .login-container { height: 100vh; overflow-y: auto; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  </style>
+</head>
+<body class="bg-slate-100">
+  <div class="login-container">
+
+  <div class="card w-full max-w-[400px] bg-base-100 shadow-2xl border border-gray-100">
+    <div class="card-body p-6 sm:p-8">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-2xl mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-primary">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
         <h1 class="text-3xl font-bold text-primary mb-2">RapatDocs</h1>
-        <p class="text-gray-500">Silakan login untuk mengakses sistem</p>
+        <p class="text-sm text-gray-500">Sistem Pendataan Dokumentasi Rapat</p>
       </div>
 
-      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin(this);">
-        <div class="form-control w-full mb-4">
+      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin(this);" class="space-y-4">
+        <div class="form-control w-full">
           <label class="label"><span class="label-text font-semibold">Username</span></label>
-          <input type="text" name="username" class="input input-bordered w-full" placeholder="Masukkan username" required />
+          <input type="text" name="username" class="input input-bordered w-full bg-slate-50 focus:bg-white transition-all" placeholder="Masukkan username" required />
         </div>
 
-        <div class="form-control w-full mb-6">
+        <div class="form-control w-full">
           <label class="label"><span class="label-text font-semibold">Password</span></label>
           <div class="relative">
-            <input type="password" id="password" name="password" class="input input-bordered w-full pr-10" placeholder="Masukkan password" required />
-            <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-primary">
+            <input type="password" id="password" name="password" class="input input-bordered w-full bg-slate-50 focus:bg-white transition-all pr-10" placeholder="Masukkan password" required />
+            <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-primary transition-colors">
               <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -38,20 +64,19 @@
           </div>
         </div>
 
-        <div class="form-control mt-6">
-          <button type="submit" id="loginBtn" class="btn btn-primary text-white w-full">
-            <span id="btnText">Login</span>
+        <div class="form-control mt-8">
+          <button type="submit" id="loginBtn" class="btn btn-primary text-white w-full shadow-lg shadow-primary/20">
+            <span id="btnText">Masuk Ke Sistem</span>
             <span id="loadingSpinner" class="loading loading-spinner hidden"></span>
           </button>
         </div>
       </form>
 
-      <div id="errorMessage" class="mt-4 p-3 bg-error/10 text-error text-sm rounded-lg text-center hidden">
+      <div id="errorMessage" class="mt-6 p-3 bg-error/10 text-error text-xs font-medium rounded-xl text-center hidden border border-error/20">
         Username atau password salah!
       </div>
     </div>
   </div>
-
   <script>
     function togglePassword() {
       const passwordInput = document.getElementById('password');
@@ -111,5 +136,6 @@
       loadingSpinner.classList.add('hidden');
     }
   </script>
+</div>
 </body>
 </html>

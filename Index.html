@@ -6,92 +6,128 @@
   <title>Daftar Dokumentasi Rapat</title>
   <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Sembunyikan body sampai auth terverifikasi */
+    body { display: none; margin: 0; padding: 0; overflow-x: hidden; }
+    html { margin: 0; padding: 0; overflow: hidden; }
+    .main-content { height: 100vh; overflow-y: auto; }
+  </style>
+  <script>
+    // Proteksi halaman: Cek auth sebelum render apa pun
+    (function() {
+      try {
+        const auth = localStorage.getItem('rapatdocs_auth');
+        if (auth !== 'true') {
+          // Gunakan top.location.replace untuk menghindari loop history dan memastikan redirect
+          window.top.location.replace("<?= getScriptUrl() ?>?page=Login");
+        } else {
+          // Jika auth OK, tampilkan body
+          document.documentElement.style.display = 'block';
+          document.addEventListener('DOMContentLoaded', function() {
+            document.body.style.display = 'block';
+          });
+        }
+      } catch (e) {
+        // Jika localStorage error (misal diblokir browser), tetap lempar ke login
+        window.top.location.replace("<?= getScriptUrl() ?>?page=Login");
+      }
+    })();
+  </script>
 </head>
-<body class="bg-slate-50 min-h-screen pb-10">
+<body class="bg-slate-50">
+  <div class="main-content pb-10">
 
-  <div class="navbar bg-primary text-primary-content shadow-lg mb-6">
-    <div class="container mx-auto justify-between">
-      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-ghost normal-case text-xl font-bold">RapatDocs</a>
+  <div class="navbar bg-primary text-primary-content shadow-lg mb-4 sm:mb-6">
+    <div class="container mx-auto px-2 sm:px-4 justify-between">
+      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-ghost normal-case text-lg sm:text-xl font-bold px-2">RapatDocs</a>
       <button onclick="handleLogout()" class="btn btn-ghost btn-sm">Logout</button>
     </div>
   </div>
 
-  <div class="container mx-auto px-4 max-w-5xl">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-2xl font-bold text-gray-800">Daftar Rapat</h2>
-      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Create'" class="btn btn-primary text-white">
+  <div class="container mx-auto px-2 sm:px-4 max-w-5xl">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <h2 class="text-xl sm:text-2xl font-bold text-gray-800">Daftar Rapat</h2>
+      <button onclick="openFormModal()" class="btn btn-primary text-white w-full sm:w-auto">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
         Tambah Data
-      </a>
+      </button>
     </div>
 
-    <!-- Filter & Search Section -->
-    <div class="card bg-base-100 border border-gray-100 mb-6">
-      <div class="card-body p-4 flex-row flex-wrap items-end gap-4">
-        <div class="form-control w-full max-w-xs">
-          <label class="label p-1"><span class="label-text text-xs font-semibold">Cari Keterangan</span></label>
-          <div class="relative">
-            <input type="text" id="searchInput" class="input input-bordered input-sm w-full pl-8" placeholder="Ketik untuk mencari..." oninput="currentPage=1; renderTable()">
+    <!-- Filter Section -->
+    <div class="card bg-base-100 border border-gray-100 mb-6 shadow-sm">
+      <div class="card-body p-3 sm:p-4">
+        <div class="grid grid-cols-2 md:flex md:flex-row md:flex-wrap items-end gap-3 sm:gap-4">
+          <div class="form-control w-full md:max-w-[150px]">
+            <label class="label p-1"><span class="label-text text-xs font-semibold">Cari Tanggal</span></label>
+            <input type="date" id="filterDate" class="input input-bordered input-sm w-full" onchange="currentPage=1; renderTable()">
+          </div>
+          <div class="form-control w-full md:max-w-[140px]">
+            <label class="label p-1"><span class="label-text text-xs font-semibold">Bulan</span></label>
+            <select id="filterMonth" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+              <option value="">Semua Bulan</option>
+              <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option>
+              <option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option>
+              <option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option>
+              <option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+            </select>
+          </div>
+          <div class="form-control w-full md:max-w-[100px]">
+            <label class="label p-1"><span class="label-text text-xs font-semibold">Tahun</span></label>
+            <select id="filterYear" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+              <option value="">Semua</option>
+            </select>
+          </div>
+          <div class="form-control w-full md:max-w-[120px]">
+            <label class="label p-1"><span class="label-text text-xs font-semibold">Hari</span></label>
+            <select id="filterDay" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+              <option value="">Semua Hari</option>
+              <option>Senin</option><option>Selasa</option><option>Rabu</option>
+              <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+            </select>
+          </div>
+          <div class="form-control w-full md:max-w-[140px]">
+            <label class="label p-1"><span class="label-text text-xs font-semibold">Pakaian</span></label>
+            <select id="filterOutfit" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+              <option value="">Semua Pakaian</option>
+              <option>PDH Khaki</option><option>PDH Putih</option><option>Malayu Outer</option>
+              <option>Batik</option><option>Bebas</option><option>Cream Kominfo</option>
+            </select>
+          </div>
+          <div class="flex items-end justify-end md:justify-start">
+            <button class="btn btn-sm btn-square btn-ghost text-error" onclick="resetFilter()" title="Reset Filter">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl overflow-hidden border border-gray-100">
+      <div class="p-3 sm:p-4 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center gap-4 bg-white">
+          <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider hidden md:block">Tabel Data Rapat</div>
+          <div class="relative w-full md:max-w-xs">
+            <input type="text" id="searchInput" class="input input-bordered input-sm w-full pl-8" placeholder="Cari keterangan..." oninput="currentPage=1; renderTable()">
             <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-gray-400">
                 <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
               </svg>
             </div>
           </div>
-        </div>
-        <div class="form-control w-full max-w-[140px]">
-          <label class="label p-1"><span class="label-text text-xs font-semibold">Bulan</span></label>
-          <select id="filterMonth" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
-            <option value="">Semua Bulan</option>
-            <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option>
-            <option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option>
-            <option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option>
-            <option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
-          </select>
-        </div>
-        <div class="form-control w-full max-w-[100px]">
-          <label class="label p-1"><span class="label-text text-xs font-semibold">Tahun</span></label>
-          <select id="filterYear" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
-            <option value="">Semua</option>
-          </select>
-        </div>
-        <div class="form-control w-full max-w-[120px]">
-          <label class="label p-1"><span class="label-text text-xs font-semibold">Hari</span></label>
-          <select id="filterDay" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
-            <option value="">Semua Hari</option>
-            <option>Senin</option><option>Selasa</option><option>Rabu</option>
-            <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
-          </select>
-        </div>
-        <div class="form-control w-full max-w-[140px]">
-          <label class="label p-1"><span class="label-text text-xs font-semibold">Pakaian</span></label>
-          <select id="filterOutfit" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
-            <option value="">Semua Pakaian</option>
-            <option>PDH Khaki</option><option>PDH Putih</option><option>Malayu Outer</option>
-            <option>Batik</option><option>Bebas</option><option>Cream Kominfo</option>
-          </select>
-        </div>
-        <button class="btn btn-sm btn-square btn-ghost text-error" onclick="resetFilter()" title="Reset Filter">
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-          </svg>
-        </button>
       </div>
-    </div>
-
-    <div class="card bg-base-100 shadow-xl overflow-hidden border border-gray-100">
       <div class="overflow-x-auto">
-        <table class="table table-zebra w-full">
+        <table class="table table-md sm:table-sm md:table-md table-zebra w-full">
           <thead class="bg-gray-50 text-gray-700">
             <tr>
-              <th>Tanggal</th>
-              <th>Hari</th>
-              <th>Pakaian</th>
-              <th>Keterangan</th>
-              <th>Foto</th>
-              <th>Aksi</th>
+              <th class="px-2 sm:px-4">Tanggal</th>
+              <th class="px-2 sm:px-4">Hari</th>
+              <th class="px-2 sm:px-4">Pakaian</th>
+              <th class="px-2 sm:px-4">Keterangan</th>
+              <th class="px-2 sm:px-4">Foto</th>
+              <th class="px-2 sm:px-4 text-center">Aksi</th>
             </tr>
           </thead>
           <tbody id="tableBody">
@@ -118,6 +154,86 @@
     </div>
   </div>
 
+  </div> <!-- End of main-content -->
+  <!-- Create/Edit Modal -->
+  <dialog id="form_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box">
+      <h3 class="font-bold text-lg mb-4" id="modalTitle">Tambah Data Rapat</h3>
+      
+      <!-- Skeleton Loading -->
+      <div id="modalSkeleton" class="hidden space-y-4">
+        <div class="flex flex-col gap-2">
+          <div class="skeleton h-4 w-20"></div>
+          <div class="skeleton h-12 w-full"></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="skeleton h-4 w-20"></div>
+          <div class="skeleton h-12 w-full"></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="skeleton h-4 w-20"></div>
+          <div class="skeleton h-12 w-full"></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="skeleton h-4 w-24"></div>
+          <div class="skeleton h-24 w-full"></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="skeleton h-4 w-32"></div>
+          <div class="skeleton h-12 w-full"></div>
+        </div>
+        <div class="modal-action">
+          <div class="skeleton h-10 w-24"></div>
+          <div class="skeleton h-10 w-32"></div>
+        </div>
+      </div>
+
+      <form id="rapatForm" onsubmit="event.preventDefault(); handleFormSubmit(this);">
+        <input type="hidden" name="id" id="editId">
+        <div class="form-control w-full mb-3">
+          <label class="label"><span class="label-text font-semibold">Tanggal</span></label>
+          <input type="date" name="tanggal" id="inputTanggal" class="input input-bordered w-full" required />
+        </div>
+
+        <div class="form-control w-full mb-3">
+          <label class="label"><span class="label-text font-semibold">Hari</span></label>
+          <select name="hari" id="inputHari" class="select select-bordered w-full" required>
+            <option value="" disabled selected>Pilih Hari</option>
+            <option>Senin</option><option>Selasa</option><option>Rabu</option>
+            <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+          </select>
+        </div>
+
+        <div class="form-control w-full mb-3">
+          <label class="label"><span class="label-text font-semibold">Pakaian</span></label>
+          <select name="pakaian" id="inputPakaian" class="select select-bordered w-full" required>
+            <option value="" disabled selected>Pilih Pakaian</option>
+            <option>PDH Khaki</option><option>PDH Putih</option><option>Malayu Outer</option>
+            <option>Batik</option><option>Bebas</option><option>Cream Kominfo</option>
+          </select>
+        </div>
+
+        <div class="form-control w-full mb-3">
+          <label class="label"><span class="label-text font-semibold">Keterangan</span></label>
+          <textarea name="keterangan" id="inputKeterangan" class="textarea textarea-bordered h-20" placeholder="Contoh: Rapat internal..." required></textarea>
+        </div>
+
+        <div class="form-control w-full mb-5">
+          <label class="label"><span class="label-text font-semibold">Link Foto (Google Drive)</span></label>
+          <input type="url" name="foto" id="inputFoto" class="input input-bordered w-full" placeholder="https://drive.google.com/..." required />
+        </div>
+
+        <div class="modal-action">
+          <button type="button" class="btn btn-ghost" onclick="document.getElementById('form_modal').close()">Batal</button>
+          <button type="submit" id="submitBtn" class="btn btn-primary text-white px-8">
+            <span id="btnText">Simpan</span>
+            <span id="loadingSpinner" class="loading loading-spinner hidden"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- Delete Confirmation Modal -->
   <dialog id="delete_modal" class="modal modal-bottom sm:modal-middle">
     <div class="modal-box">
@@ -141,18 +257,14 @@
   </dialog>
 
   <script>
-    // Cek status login
-    if (localStorage.getItem('rapatdocs_auth') !== 'true') {
-      window.top.location.href = "<?= getScriptUrl() ?>?page=Login";
-    }
-
     let allData = [];
     let currentPage = 1;
     const itemsPerPage = 10;
 
-    document.addEventListener('DOMContentLoaded', function() {
+    // Load data awal
+    window.onload = function() {
       loadData();
-    });
+    };
 
     function loadData() {
       const tableBody = document.getElementById('tableBody');
@@ -192,6 +304,7 @@
       const pageDisplay = document.getElementById('pageDisplay');
       const paginationInfo = document.getElementById('paginationInfo');
       
+      const filterDate = document.getElementById('filterDate').value;
       const filterMonth = document.getElementById('filterMonth').value;
       const filterYear = document.getElementById('filterYear').value;
       const filterDay = document.getElementById('filterDay').value;
@@ -201,6 +314,9 @@
       // Filter Logic
       const filteredData = allData.filter(item => {
         const dateObj = new Date(item.tanggal);
+        const itemDateStr = dateObj.toISOString().split('T')[0]; // Format YYYY-MM-DD
+        
+        const matchDate = filterDate === "" || itemDateStr === filterDate;
         const matchMonth = filterMonth === "" || dateObj.getMonth().toString() === filterMonth;
         const matchYear = filterYear === "" || dateObj.getFullYear().toString() === filterYear;
         const matchDay = filterDay === "" || item.hari === filterDay;
@@ -212,7 +328,7 @@
                            (item.pakaian && item.pakaian.toLowerCase().includes(searchQuery)) ||
                            (item.hari && item.hari.toLowerCase().includes(searchQuery));
 
-        return matchMonth && matchYear && matchDay && matchOutfit && matchSearch;
+        return matchDate && matchMonth && matchYear && matchDay && matchOutfit && matchSearch;
       });
 
       if (filteredData.length === 0) {
@@ -247,17 +363,17 @@
 
         html += `
           <tr class="hover">
-            <td class="whitespace-nowrap font-medium">${dateStr}</td>
-            <td class="whitespace-nowrap"><span class="badge badge-ghost">${item.hari || ''}</span></td>
-            <td class="whitespace-nowrap"><span class="badge badge-outline">${item.pakaian || ''}</span></td>
-            <td class="max-w-xs truncate">${item.keterangan || ''}</td>
-            <td class="whitespace-nowrap">
+            <td class="whitespace-nowrap font-medium px-2 sm:px-4">${dateStr}</td>
+            <td class="whitespace-nowrap px-2 sm:px-4"><span class="badge badge-ghost">${item.hari || ''}</span></td>
+            <td class="whitespace-nowrap px-2 sm:px-4"><span class="badge badge-outline">${item.pakaian || ''}</span></td>
+            <td class="max-w-[120px] sm:max-w-xs truncate px-2 sm:px-4">${item.keterangan || ''}</td>
+            <td class="whitespace-nowrap px-2 sm:px-4">
               ${item.foto ? `<a href="${item.foto}" target="_blank" class="btn btn-xs btn-outline btn-primary">Lihat Foto</a>` : '-'}
             </td>
-            <td class="whitespace-nowrap">
-              <div class="flex gap-2">
-                <button onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Create&id=${item.id}'" class="btn btn-xs btn-warning text-white">Edit</button>
-                <button onclick="confirmDelete(${item.id})" class="btn btn-xs btn-error text-white">Hapus</button>
+            <td class="whitespace-nowrap px-2 sm:px-4 text-center">
+              <div class="flex justify-center gap-1 sm:gap-2">
+                <button onclick="openFormModal(${item.id})" class="btn btn-xs btn-warning text-white px-1 sm:px-2">Edit</button>
+                <button onclick="confirmDelete(${item.id})" class="btn btn-xs btn-error text-white px-1 sm:px-2">Hapus</button>
               </div>
             </td>
           </tr>
@@ -280,6 +396,7 @@
 
     function resetFilter() {
       document.getElementById('searchInput').value = "";
+      document.getElementById('filterDate').value = "";
       document.getElementById('filterMonth').value = "";
       document.getElementById('filterYear').value = "";
       document.getElementById('filterDay').value = "";
@@ -289,8 +406,119 @@
     }
 
     function handleLogout() {
+      // Bersihkan semua storage untuk memastikan tidak ada sisa session
       localStorage.removeItem('rapatdocs_auth');
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Redirect paksa ke halaman login tanpa parameter lain
       window.top.location.href = "<?= getScriptUrl() ?>?page=Login";
+    }
+
+    function openFormModal(id = null) {
+      const modal = document.getElementById('form_modal');
+      const form = document.getElementById('rapatForm');
+      const skeleton = document.getElementById('modalSkeleton');
+      const title = document.getElementById('modalTitle');
+      const btnText = document.getElementById('btnText');
+      
+      form.reset();
+      document.getElementById('editId').value = id;
+      
+      if (id) {
+        title.textContent = 'Edit Data Rapat';
+        btnText.textContent = 'Perbarui';
+        
+        // Tampilkan skeleton, sembunyikan form
+        form.classList.add('hidden');
+        skeleton.classList.remove('hidden');
+        
+        // Ambil data spesifik untuk di-fill ke form
+        google.script.run
+          .withSuccessHandler(function(data) {
+            if (data) {
+              document.getElementById('inputTanggal').value = data.tanggal;
+              document.getElementById('inputHari').value = data.hari;
+              document.getElementById('inputPakaian').value = data.pakaian;
+              document.getElementById('inputKeterangan').value = data.keterangan;
+              document.getElementById('inputFoto').value = data.foto;
+              
+              // Sembunyikan skeleton, tampilkan form
+              skeleton.classList.add('hidden');
+              form.classList.remove('hidden');
+            }
+          })
+          .withFailureHandler(function(err) {
+            alert('Gagal mengambil data: ' + err);
+            modal.close();
+          })
+          .getDataById(id);
+      } else {
+        title.textContent = 'Tambah Data Rapat';
+        btnText.textContent = 'Simpan';
+        form.classList.remove('hidden');
+        skeleton.classList.add('hidden');
+      }
+      
+      modal.showModal();
+    }
+
+    function handleFormSubmit(formObject) {
+      const submitBtn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      const editId = document.getElementById('editId').value;
+      
+      submitBtn.disabled = true;
+      btnText.textContent = editId ? 'Memperbarui...' : 'Menyimpan...';
+      loadingSpinner.classList.remove('hidden');
+
+      const formData = {
+        tanggal: formObject.tanggal.value,
+        hari: formObject.hari.value,
+        pakaian: formObject.pakaian.value,
+        keterangan: formObject.keterangan.value,
+        foto: formObject.foto.value
+      };
+
+      if (editId) {
+        google.script.run
+          .withSuccessHandler(onFormSuccess)
+          .withFailureHandler(onFormFailure)
+          .updateData(editId, formData);
+      } else {
+        google.script.run
+          .withSuccessHandler(onFormSuccess)
+          .withFailureHandler(onFormFailure)
+          .saveData(formData);
+      }
+    }
+
+    function onFormSuccess(response) {
+      if (response && response.success) {
+        document.getElementById('form_modal').close();
+        loadData();
+        resetFormButton();
+      } else {
+        alert('Error: ' + (response ? response.message : 'Unknown error'));
+        resetFormButton();
+      }
+    }
+
+    function onFormFailure(error) {
+      alert('Error Server: ' + error.toString());
+      resetFormButton();
+    }
+
+    function resetFormButton() {
+      const submitBtn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      const editId = document.getElementById('editId').value;
+      
+      submitBtn.disabled = false;
+      btnText.textContent = editId ? 'Perbarui' : 'Simpan';
+      loadingSpinner.classList.add('hidden');
     }
 
     let deleteId = null;

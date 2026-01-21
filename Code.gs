@@ -2,9 +2,15 @@
  * Fungsi untuk menampilkan halaman web dengan navigasi parameter
  */
 function doGet(e) {
-  const page = e.parameter.page || "Login"; // Tetap default ke Login untuk keamanan
+  const page = e.parameter.page || "Login";
   const id = e.parameter.id || null;
+
+  // Logika redirect sisi server untuk Index jika tidak ada parameter page (opsional)
+  // Tapi karena sistem kita menggunakan parameter ?page=, kita tangani di template
+
   try {
+    // Jika user mengakses halaman selain Login tapi belum auth (di sisi client),
+    // sistem akan tetap memuat template Index namun Index.html punya proteksi localStorage.
     const template = HtmlService.createTemplateFromFile(page);
     template.editId = id; // Kirim ID ke template
     return template
