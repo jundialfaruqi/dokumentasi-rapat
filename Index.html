@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Dokumentasi Rapat</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen pb-10">
+
+  <div class="navbar bg-primary text-primary-content shadow-lg mb-6">
+    <div class="container mx-auto justify-between">
+      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-ghost normal-case text-xl font-bold">RapatDocs</a>
+      <button onclick="handleLogout()" class="btn btn-ghost btn-sm">Logout</button>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 max-w-5xl">
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-2xl font-bold text-gray-800">Daftar Rapat</h2>
+      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Create'" class="btn btn-primary text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+        </svg>
+        Tambah Data
+      </a>
+    </div>
+
+    <!-- Filter & Search Section -->
+    <div class="card bg-base-100 border border-gray-100 mb-6">
+      <div class="card-body p-4 flex-row flex-wrap items-end gap-4">
+        <div class="form-control w-full max-w-xs">
+          <label class="label p-1"><span class="label-text text-xs font-semibold">Cari Keterangan</span></label>
+          <div class="relative">
+            <input type="text" id="searchInput" class="input input-bordered input-sm w-full pl-8" placeholder="Ketik untuk mencari..." oninput="currentPage=1; renderTable()">
+            <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-4 h-4 text-gray-400">
+                <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="form-control w-full max-w-[140px]">
+          <label class="label p-1"><span class="label-text text-xs font-semibold">Bulan</span></label>
+          <select id="filterMonth" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+            <option value="">Semua Bulan</option>
+            <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option>
+            <option value="3">April</option><option value="4">Mei</option><option value="5">Juni</option>
+            <option value="6">Juli</option><option value="7">Agustus</option><option value="8">September</option>
+            <option value="9">Oktober</option><option value="10">November</option><option value="11">Desember</option>
+          </select>
+        </div>
+        <div class="form-control w-full max-w-[100px]">
+          <label class="label p-1"><span class="label-text text-xs font-semibold">Tahun</span></label>
+          <select id="filterYear" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+            <option value="">Semua</option>
+          </select>
+        </div>
+        <div class="form-control w-full max-w-[120px]">
+          <label class="label p-1"><span class="label-text text-xs font-semibold">Hari</span></label>
+          <select id="filterDay" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+            <option value="">Semua Hari</option>
+            <option>Senin</option><option>Selasa</option><option>Rabu</option>
+            <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+          </select>
+        </div>
+        <div class="form-control w-full max-w-[140px]">
+          <label class="label p-1"><span class="label-text text-xs font-semibold">Pakaian</span></label>
+          <select id="filterOutfit" class="select select-bordered select-sm w-full" onchange="currentPage=1; renderTable()">
+            <option value="">Semua Pakaian</option>
+            <option>PDH Khaki</option><option>PDH Putih</option><option>Malayu Outer</option>
+            <option>Batik</option><option>Bebas</option><option>Cream Kominfo</option>
+          </select>
+        </div>
+        <button class="btn btn-sm btn-square btn-ghost text-error" onclick="resetFilter()" title="Reset Filter">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl overflow-hidden border border-gray-100">
+      <div class="overflow-x-auto">
+        <table class="table table-zebra w-full">
+          <thead class="bg-gray-50 text-gray-700">
+            <tr>
+              <th>Tanggal</th>
+              <th>Hari</th>
+              <th>Pakaian</th>
+              <th>Keterangan</th>
+              <th>Foto</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="6" class="text-center py-10">
+                <span class="loading loading-spinner loading-lg text-primary"></span>
+                <p class="mt-2 text-gray-500">Memuat data...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Pagination UI -->
+      <div class="flex justify-between items-center p-4 bg-gray-50 border-t border-gray-100">
+        <div class="text-sm text-gray-500" id="paginationInfo">
+          Tampil 0 - 0 dari 0 data
+        </div>
+        <div class="join">
+          <button class="join-item btn btn-sm" id="prevBtn" onclick="changePage(-1)">«</button>
+          <button class="join-item btn btn-sm" id="pageDisplay">Hal 1</button>
+          <button class="join-item btn btn-sm" id="nextBtn" onclick="changePage(1)">»</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="delete_modal" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box">
+      <div class="flex items-center gap-3 text-error mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+        </svg>
+        <h3 class="font-bold text-lg text-gray-800">Konfirmasi Hapus</h3>
+      </div>
+      <p class="py-2 text-gray-600">Apakah Anda yakin ingin menghapus data rapat ini? Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="modal-action">
+        <form method="dialog">
+          <button class="btn btn-ghost">Batal</button>
+        </form>
+        <button id="confirmDeleteBtn" onclick="executeDelete()" class="btn btn-error text-white px-6">
+          <span id="deleteBtnText">Hapus Data</span>
+          <span id="deleteLoading" class="loading loading-spinner hidden"></span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Cek status login
+    if (localStorage.getItem('rapatdocs_auth') !== 'true') {
+      window.top.location.href = "<?= getScriptUrl() ?>?page=Login";
+    }
+
+    let allData = [];
+    let currentPage = 1;
+    const itemsPerPage = 10;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      loadData();
+    });
+
+    function loadData() {
+      const tableBody = document.getElementById('tableBody');
+      tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-10"><span class="loading loading-spinner loading-lg text-primary"></span><p class="mt-2 text-gray-500">Memuat data...</p></td></tr>';
+      
+      google.script.run
+        .withSuccessHandler(function(data) {
+          allData = data || [];
+          populateYearFilter();
+          renderTable();
+        })
+        .withFailureHandler(function(err) {
+          tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-10 text-error">Gagal memuat data: ${err}</td></tr>`;
+        })
+        .getData();
+    }
+
+    function populateYearFilter() {
+      const yearSelect = document.getElementById('filterYear');
+      const years = [...new Set(allData.map(item => {
+        try {
+          return new Date(item.tanggal).getFullYear();
+        } catch(e) { return null; }
+      }))].filter(y => y !== null).sort((a, b) => b - a);
+
+      let options = '<option value="">Semua</option>';
+      years.forEach(year => {
+        options += `<option value="${year}">${year}</option>`;
+      });
+      yearSelect.innerHTML = options;
+    }
+
+    function renderTable() {
+      const tableBody = document.getElementById('tableBody');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const pageDisplay = document.getElementById('pageDisplay');
+      const paginationInfo = document.getElementById('paginationInfo');
+      
+      const filterMonth = document.getElementById('filterMonth').value;
+      const filterYear = document.getElementById('filterYear').value;
+      const filterDay = document.getElementById('filterDay').value;
+      const filterOutfit = document.getElementById('filterOutfit').value;
+      const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+      // Filter Logic
+      const filteredData = allData.filter(item => {
+        const dateObj = new Date(item.tanggal);
+        const matchMonth = filterMonth === "" || dateObj.getMonth().toString() === filterMonth;
+        const matchYear = filterYear === "" || dateObj.getFullYear().toString() === filterYear;
+        const matchDay = filterDay === "" || item.hari === filterDay;
+        const matchOutfit = filterOutfit === "" || item.pakaian === filterOutfit;
+        
+        // Pencarian live pada kolom keterangan, pakaian, dan hari
+        const matchSearch = searchQuery === "" || 
+                           (item.keterangan && item.keterangan.toLowerCase().includes(searchQuery)) ||
+                           (item.pakaian && item.pakaian.toLowerCase().includes(searchQuery)) ||
+                           (item.hari && item.hari.toLowerCase().includes(searchQuery));
+
+        return matchMonth && matchYear && matchDay && matchOutfit && matchSearch;
+      });
+
+      if (filteredData.length === 0) {
+        tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-gray-500">Data tidak ditemukan untuk filter ini.</td></tr>';
+        paginationInfo.textContent = 'Tampil 0 data';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * itemsPerPage;
+      const endIndex = Math.min(startIndex + itemsPerPage, filteredData.length);
+      const paginatedData = filteredData.slice(startIndex, endIndex);
+
+      let html = '';
+      paginatedData.forEach(item => {
+        let dateStr = "---";
+        try {
+          if (item.tanggal) {
+            const dateObj = new Date(item.tanggal);
+            dateStr = dateObj.toLocaleDateString('id-ID', {
+              day: '2-digit', month: 'long', year: 'numeric'
+            });
+          }
+        } catch (e) {
+          dateStr = item.tanggal;
+        }
+
+        html += `
+          <tr class="hover">
+            <td class="whitespace-nowrap font-medium">${dateStr}</td>
+            <td class="whitespace-nowrap"><span class="badge badge-ghost">${item.hari || ''}</span></td>
+            <td class="whitespace-nowrap"><span class="badge badge-outline">${item.pakaian || ''}</span></td>
+            <td class="max-w-xs truncate">${item.keterangan || ''}</td>
+            <td class="whitespace-nowrap">
+              ${item.foto ? `<a href="${item.foto}" target="_blank" class="btn btn-xs btn-outline btn-primary">Lihat Foto</a>` : '-'}
+            </td>
+            <td class="whitespace-nowrap">
+              <div class="flex gap-2">
+                <button onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Create&id=${item.id}'" class="btn btn-xs btn-warning text-white">Edit</button>
+                <button onclick="confirmDelete(${item.id})" class="btn btn-xs btn-error text-white">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      tableBody.innerHTML = html;
+      
+      // Update UI Pagination
+      pageDisplay.textContent = `Hal ${currentPage} dari ${totalPages}`;
+      paginationInfo.textContent = `Tampil ${startIndex + 1} - ${endIndex} dari ${filteredData.length}`;
+      prevBtn.disabled = currentPage === 1;
+      nextBtn.disabled = currentPage === totalPages;
+    }
+
+    function changePage(step) {
+      currentPage += step;
+      renderTable();
+    }
+
+    function resetFilter() {
+      document.getElementById('searchInput').value = "";
+      document.getElementById('filterMonth').value = "";
+      document.getElementById('filterYear').value = "";
+      document.getElementById('filterDay').value = "";
+      document.getElementById('filterOutfit').value = "";
+      currentPage = 1;
+      renderTable();
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('rapatdocs_auth');
+      window.top.location.href = "<?= getScriptUrl() ?>?page=Login";
+    }
+
+    let deleteId = null;
+
+    function confirmDelete(id) {
+      deleteId = id;
+      document.getElementById('delete_modal').showModal();
+    }
+
+    function executeDelete() {
+      if (!deleteId) return;
+      
+      const btn = document.getElementById('confirmDeleteBtn');
+      const btnText = document.getElementById('deleteBtnText');
+      const spinner = document.getElementById('deleteLoading');
+      
+      btn.disabled = true;
+      btnText.textContent = 'Menghapus...';
+      spinner.classList.remove('hidden');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.success) {
+            document.getElementById('delete_modal').close();
+            loadData();
+          } else {
+            alert('Gagal menghapus: ' + res.message);
+          }
+          resetDeleteModal();
+        })
+        .withFailureHandler(function(err) {
+          alert('Error: ' + err);
+          resetDeleteModal();
+        })
+        .deleteData(deleteId);
+    }
+
+    function resetDeleteModal() {
+      const btn = document.getElementById('confirmDeleteBtn');
+      const btnText = document.getElementById('deleteBtnText');
+      const spinner = document.getElementById('deleteLoading');
+      
+      btn.disabled = false;
+      btnText.textContent = 'Hapus Data';
+      spinner.classList.add('hidden');
+      deleteId = null;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tambah Data Rapat</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen pb-10">
+
+  <div class="navbar bg-primary text-primary-content shadow-lg mb-6">
+    <div class="container mx-auto">
+      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-ghost normal-case text-xl font-bold">RapatDocs</a>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-4 max-w-lg">
+    <div class="flex items-center gap-4 mb-6">
+      <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-circle btn-ghost">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </a>
+      <h2 class="text-2xl font-bold text-gray-800" id="pageTitle">Tambah Data Rapat</h2>
+    </div>
+
+    <div class="card bg-base-100 shadow-xl border border-gray-100">
+      <div class="card-body">
+        <form id="rapatForm" onsubmit="event.preventDefault(); handleFormSubmit(this);">
+          <input type="hidden" name="id" id="editId" value="<?= editId ?>">
+          <div class="form-control w-full mb-4">
+            <label class="label"><span class="label-text font-semibold">Tanggal</span></label>
+            <input type="date" name="tanggal" class="input input-bordered w-full" required />
+          </div>
+
+          <div class="form-control w-full mb-4">
+            <label class="label"><span class="label-text font-semibold">Hari</span></label>
+            <select name="hari" class="select select-bordered w-full" required>
+              <option value="" disabled selected>Pilih Hari</option>
+              <option>Senin</option><option>Selasa</option><option>Rabu</option>
+              <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+            </select>
+          </div>
+
+          <div class="form-control w-full mb-4">
+            <label class="label"><span class="label-text font-semibold">Pakaian</span></label>
+            <select name="pakaian" class="select select-bordered w-full" required>
+              <option value="" disabled selected>Pilih Pakaian</option>
+              <option>PDH Khaki</option><option>PDH Putih</option><option>Malayu Outer</option>
+              <option>Batik</option><option>Bebas</option><option>Cream Kominfo</option>
+            </select>
+          </div>
+
+          <div class="form-control w-full mb-4">
+            <label class="label"><span class="label-text font-semibold">Keterangan</span></label>
+            <textarea name="keterangan" class="textarea textarea-bordered h-24" placeholder="Contoh: Rapat internal..." required></textarea>
+          </div>
+
+          <div class="form-control w-full mb-6">
+            <label class="label"><span class="label-text font-semibold">Link Foto (Google Drive)</span></label>
+            <input type="url" name="foto" class="input input-bordered w-full" placeholder="https://drive.google.com/..." required />
+          </div>
+
+          <div class="card-actions justify-end">
+            <a href="javascript:void(0)" onclick="window.top.location.href='<?= getScriptUrl() ?>?page=Index'" class="btn btn-ghost">Batal</a>
+            <button type="submit" id="submitBtn" class="btn btn-primary text-white px-8">
+              <span id="btnText">Simpan</span>
+              <span id="loadingSpinner" class="loading loading-spinner hidden"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Cek status login
+    if (localStorage.getItem('rapatdocs_auth') !== 'true') {
+      window.top.location.href = "<?= getScriptUrl() ?>?page=Login";
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const editId = document.getElementById('editId').value;
+      if (editId && editId !== 'null') {
+        document.getElementById('pageTitle').textContent = 'Edit Data Rapat';
+        document.getElementById('btnText').textContent = 'Perbarui';
+        loadEditData(editId);
+      }
+    });
+
+    function loadEditData(id) {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (data) {
+            const form = document.getElementById('rapatForm');
+            form.tanggal.value = data.tanggal;
+            form.hari.value = data.hari;
+            form.pakaian.value = data.pakaian;
+            form.keterangan.value = data.keterangan;
+            form.foto.value = data.foto;
+          }
+        })
+        .getDataById(id);
+    }
+
+    function handleFormSubmit(formObject) {
+      const submitBtn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      const editId = formObject.id.value;
+      
+      submitBtn.disabled = true;
+      btnText.textContent = editId && editId !== 'null' ? 'Memperbarui...' : 'Menyimpan...';
+      loadingSpinner.classList.remove('hidden');
+
+      const formData = {
+        tanggal: formObject.tanggal.value,
+        hari: formObject.hari.value,
+        pakaian: formObject.pakaian.value,
+        keterangan: formObject.keterangan.value,
+        foto: formObject.foto.value
+      };
+
+      const runService = editId && editId !== 'null' 
+        ? google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).updateData(editId, formData)
+        : google.script.run.withSuccessHandler(onSuccess).withFailureHandler(onFailure).saveData(formData);
+        
+      return false;
+    }
+
+    function onSuccess(response) {
+      if (response && response.success) {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.classList.remove('btn-primary');
+        submitBtn.classList.add('btn-success');
+        submitBtn.innerHTML = '✓ Berhasil!';
+        
+        const scriptUrl = "<?= getScriptUrl() ?>?page=Index";
+        
+        setTimeout(function() {
+          try {
+            window.top.location.href = scriptUrl;
+          } catch (e) {
+            console.error('Redirect failed:', e);
+            submitBtn.innerHTML = '<a href="' + scriptUrl + '" target="_top" class="text-white">Klik jika tidak pindah</a>';
+            submitBtn.disabled = false;
+          }
+        }, 1500);
+      } else {
+        alert('Error: ' + (response ? response.message : 'Unknown error'));
+        resetButton();
+      }
+    }
+
+    function onFailure(error) {
+      alert('Error Server: ' + error.toString());
+      resetButton();
+    }
+
+    function resetButton() {
+      const submitBtn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      submitBtn.disabled = false;
+      btnText.textContent = 'Simpan';
+      loadingSpinner.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

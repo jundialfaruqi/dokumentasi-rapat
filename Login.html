@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - RapatDocs</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="card w-full max-w-md bg-base-100 shadow-2xl border border-gray-100">
+    <div class="card-body">
+      <div class="text-center mb-6">
+        <h1 class="text-3xl font-bold text-primary mb-2">RapatDocs</h1>
+        <p class="text-gray-500">Silakan login untuk mengakses sistem</p>
+      </div>
+
+      <form id="loginForm" onsubmit="event.preventDefault(); handleLogin(this);">
+        <div class="form-control w-full mb-4">
+          <label class="label"><span class="label-text font-semibold">Username</span></label>
+          <input type="text" name="username" class="input input-bordered w-full" placeholder="Masukkan username" required />
+        </div>
+
+        <div class="form-control w-full mb-6">
+          <label class="label"><span class="label-text font-semibold">Password</span></label>
+          <div class="relative">
+            <input type="password" id="password" name="password" class="input input-bordered w-full pr-10" placeholder="Masukkan password" required />
+            <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-primary">
+              <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+              </svg>
+              <svg id="eyeSlashIcon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 hidden">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-control mt-6">
+          <button type="submit" id="loginBtn" class="btn btn-primary text-white w-full">
+            <span id="btnText">Login</span>
+            <span id="loadingSpinner" class="loading loading-spinner hidden"></span>
+          </button>
+        </div>
+      </form>
+
+      <div id="errorMessage" class="mt-4 p-3 bg-error/10 text-error text-sm rounded-lg text-center hidden">
+        Username atau password salah!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePassword() {
+      const passwordInput = document.getElementById('password');
+      const eyeIcon = document.getElementById('eyeIcon');
+      const eyeSlashIcon = document.getElementById('eyeSlashIcon');
+
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.classList.add('hidden');
+        eyeSlashIcon.classList.remove('hidden');
+      } else {
+        passwordInput.type = 'password';
+        eyeIcon.classList.remove('hidden');
+        eyeSlashIcon.classList.add('hidden');
+      }
+    }
+
+    function handleLogin(form) {
+      const loginBtn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      const errorMsg = document.getElementById('errorMessage');
+
+      loginBtn.disabled = true;
+      btnText.textContent = 'Memverifikasi...';
+      loadingSpinner.classList.remove('hidden');
+      errorMsg.classList.add('hidden');
+
+      const username = form.username.value;
+      const password = form.password.value;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.success) {
+            // Simpan status login di localStorage (keamanan client-side sederhana)
+            localStorage.setItem('rapatdocs_auth', 'true');
+            // Redirect ke halaman Index
+            window.top.location.href = "<?= getScriptUrl() ?>?page=Index";
+          } else {
+            errorMsg.classList.remove('hidden');
+            resetButton();
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert('Error: ' + err);
+          resetButton();
+        })
+        .verifyLogin(username, password);
+    }
+
+    function resetButton() {
+      const loginBtn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('btnText');
+      const loadingSpinner = document.getElementById('loadingSpinner');
+      loginBtn.disabled = false;
+      btnText.textContent = 'Login';
+      loadingSpinner.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
